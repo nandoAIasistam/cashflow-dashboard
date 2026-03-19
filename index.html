@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Living in a Bubble • Cash Flow Forecasting Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #050914;
+      --panel: #0f172a;
+      --panel-alt: #131d34;
+      --text: #f8fbff;
+      --muted: #9ab0d2;
+      --accent: #36c6f4;
+      --accent-2: #7c6ff7;
+      --danger: #f87171;
+      --success: #34d399;
+      --border: #1f2a44;
+      --table-stripe: rgba(148, 163, 184, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0 0 0.4rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 0.6rem;
+      color: var(--muted);
+    }
+
+    .hero {
+      padding: 32px;
+      background: radial-gradient(circle at top left, rgba(124, 111, 247, 0.35), transparent 45%),
+        radial-gradient(circle at top right, rgba(54, 198, 244, 0.25), transparent 50%),
+        var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero h1 {
+      font-size: 1.8rem;
+    }
+
+    .hero-subtitle {
+      color: var(--muted);
+      max-width: 780px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel h2 {
+      font-size: 1.2rem;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .metric-card {
+      background: var(--panel-alt);
+      border-radius: 14px;
+      padding: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .metric-card h4 {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    input, select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(54, 198, 244, 0.6);
+    }
+
+    canvas {
+      width: 100% !important;
+      max-height: 420px;
+    }
+
+    .dual-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    @media (min-width: 1024px) {
+      .dual-grid {
+        grid-template-columns: 2fr 1fr;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    tbody tr:nth-child(odd) {
+      background: var(--table-stripe);
+    }
+
+    .breach-row {
+      background: rgba(248, 113, 113, 0.12) !important;
+    }
+
+    .assumption-list {
+      list-style: none;
+      padding-left: 0;
+      margin: 0;
+      display: grid;
+      gap: 6px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .assumption-list li {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding-left: 18px;
+      position: relative;
+    }
+
+    .assumption-list li::before {
+      content: "•";
+      color: var(--accent);
+      position: absolute;
+      left: 0;
+    }
+
+    .scenario-table td, .scenario-table th {
+      white-space: normal;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .sim-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #0b1120;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .status-pill.danger {
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.5);
+    }
+
+    .status-pill.safe {
+      color: var(--success);
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    .table-wrapper {
+      max-height: 420px;
+      overflow: auto;
+      margin-top: 12px;
+    }
+
+    .helper-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <h1>Living in a Bubble — 36-Month Cash Flow Outlook</h1>
+    <p class="hero-subtitle">
+      Premium campervan accessories spanning US, AU, DE and CA marketplaces. Source data from Xero P&L reports (AUD). Use currency toggle to switch between AUD and USD views.
+    </p>
+    <div class="summary-grid">
+      <div class="badge">Revenue mix: US 45% · AU 35% · DE 12% · CA 8%</div>
+      <div class="badge">Variable costs (% rev): COGS 30 · Fees 8 · Ads 25 · Freight 6 · Sourcing 4</div>
+      <div class="badge">Fixed operating base: $68.5K / month</div>
+      <div class="badge">Inventory lead-time burn: 30% deposit T-3, 70% balance T-2</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Key Assumptions</h2>
+          <p>Seasonality derived from 2025 actuals (dual hemisphere), cash collected in-month, PO prepayments three months ahead, ads/freight same-month, wages fixed.</p>
+        </div>
+        <span class="status-pill" id="scenarioChip">Base Case · 30% YoY</span>
+      </div>
+      <ul class="assumption-list">
+        <li>2025 actual revenue: $8.13M · Jan 2026 actual: $589K (bridge month).</li>
+        <li>Forecast window: Feb 2026 → Dec 2028 with growth toggle (20–40%).</li>
+        <li>Safety floor flagged at $300K unless overridden in controls.</li>
+        <li>Marketplace fees at 8% of revenue. Sourcing/contractors at $30K/month (fixed).</li>
+        <li>Product launch simulator assumes PO spend upfront, revenue ramp begins 3 months later.</li>
+      </ul>
+    </section>
+
+    <section class="metrics-grid" id="metricsGrid">
+      <div class="metric-card">
+        <h4>Annualized Revenue (Next 12M)</h4>
+        <div class="metric-value" id="annualRevenue">$0</div>
+      </div>
+      <div class="metric-card">
+        <h4>Avg Monthly Net Cash Flow</h4>
+        <div class="metric-value" id="avgNet">$0</div>
+      </div>
+      <div class="metric-card">
+        <h4>Lowest Cash Balance</h4>
+        <div class="metric-value" id="lowestBalance">$0</div>
+        <p id="lowestBalanceMonth">—</p>
+      </div>
+      <div class="metric-card">
+        <h4>Months to Safety Breach</h4>
+        <div class="metric-value" id="breachCountdown">—</div>
+      </div>
+      <div class="metric-card">
+        <h4>Total Ad Spend (Forecast)</h4>
+        <div class="metric-value" id="adSpend">$0</div>
+      </div>
+    </section>
+
+    <section class="dual-grid">
+      <div class="panel">
+        <h2>Adjustable Parameters</h2>
+        <div class="controls-grid">
+          <label>Display Currency
+            <select id="currencyToggle">
+              <option value="AUD" selected>AUD (Source)</option>
+              <option value="USD">USD</option>
+            </select>
+          </label>
+          <label>AUD → USD Rate
+            <input type="number" id="fxRate" value="0.6350" min="0.40" max="0.90" step="0.005" />
+          </label>
+          <label>Growth Rate (YoY)
+            <select id="growthRate">
+              <option value="0.20">Conservative · 20%</option>
+              <option value="0.25">Guarded · 25%</option>
+              <option value="0.30" selected>Base · 30%</option>
+              <option value="0.35">Stretch · 35%</option>
+              <option value="0.40">Aggressive · 40%</option>
+            </select>
+          </label>
+          <label>COGS % of Revenue
+            <input type="number" id="cogsInput" value="30" min="10" max="60" step="0.5" />
+          </label>
+          <label>Ads % of Revenue
+            <input type="number" id="adsInput" value="25" min="5" max="60" step="0.5" />
+          </label>
+          <label>Freight % of Revenue
+            <input type="number" id="freightInput" value="6" min="1" max="20" step="0.5" />
+          </label>
+          <label>Sourcing / Contractors ($ / month)
+            <input type="number" id="sourcingFixedInput" value="30000" step="1000" />
+          </label>
+          <label>Fixed Costs excl. Sourcing ($ / month)
+            <input type="number" id="fixedCostInput" value="68500" step="500" />
+          </label>
+          <label>Starting Cash Balance ($)
+            <input type="number" id="startingCashInput" value="500000" step="10000" />
+          </label>
+          <label>Safety Floor ($)
+            <input type="number" id="safetyFloorInput" value="300000" step="10000" />
+          </label>
+          <div>
+            <button class="secondary" id="resetButton">Reset Defaults</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>2025 Actual Revenue Reference</h2>
+          <span class="status-pill">Seasonality Index Anchor</span>
+        </div>
+        <canvas id="actualsChart" height="180"></canvas>
+        <div class="table-wrapper" style="max-height: 220px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Revenue</th>
+                <th>Seasonality %</th>
+              </tr>
+            </thead>
+            <tbody id="actualsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Revenue Forecast (Feb 2026 → Dec 2028)</h2>
+          <p>Embedded dual-hemisphere seasonality, actuals overlay, growth slider responsive.</p>
+        </div>
+      </div>
+      <canvas id="revenueChart"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Cash Flow Waterfall & Balance</h2>
+          <p>Shows timing-adjusted PO outflows (T-3 / T-2), same-month costs, fixed burn, and cumulative safety buffer.</p>
+        </div>
+        <div class="toggle">
+          <input type="checkbox" id="overlayToggle" />
+          <label for="overlayToggle">Overlay product launch impact</label>
+        </div>
+      </div>
+      <canvas id="cashFlowChart"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Scenario Comparison</h2>
+          <p>Conservative (20%), Base (30%), Aggressive (40%) cumulative cash vs. safety floor.</p>
+        </div>
+      </div>
+      <canvas id="scenarioChart"></canvas>
+      <div class="table-wrapper" style="max-height: 220px;">
+        <table class="scenario-table">
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>YoY Growth</th>
+              <th>Min Balance</th>
+              <th>Floor Breach?</th>
+              <th>Breach Month</th>
+            </tr>
+          </thead>
+          <tbody id="scenarioTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Product Launch Simulator</h2>
+          <p>Model upfront PO cash burn, a 3-month production+freight lag, and ramp-to-maturity revenue.</p>
+        </div>
+      </div>
+      <div class="sim-grid">
+        <label>Launch (PO) Month
+          <select id="launchStart"></select>
+        </label>
+        <label>PO Value ($)
+          <input type="number" id="poValue" value="250000" step="10000" />
+        </label>
+        <label>Expected Monthly Revenue at Maturity ($)
+          <input type="number" id="maturityRevenue" value="180000" step="5000" />
+        </label>
+        <label>Ramp Months (1-6)
+          <input type="number" id="rampMonths" value="4" min="1" max="6" />
+        </label>
+      </div>
+      <p class="helper-text">Assumes PO cash leaves immediately, revenue begins three months later and ramps linearly to maturity. Ongoing ads/freight/fees apply; PO covers initial inventory COGS.</p>
+      <div class="sim-actions">
+        <button id="runSim">Run Simulation</button>
+        <button class="secondary" id="clearSim">Clear</button>
+        <span class="status-pill" id="simStatus">No simulation yet</span>
+      </div>
+      <div id="simulationSummary" style="margin-top: 16px; color: var(--muted);"></div>
+      <canvas id="simulationChart" style="max-height: 320px; margin-top: 16px;"></canvas>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2>Detailed Monthly Cash View</h2>
+          <p>Includes cash-in, cost buckets, PO timing, net flow, and balance with breach highlighting.</p>
+        </div>
+        <div class="status-pill danger" id="tableFloorStatus">Monitoring floor</div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Revenue</th>
+              <th>Cash In</th>
+              <th>Variable Costs</th>
+              <th>Fixed Costs</th>
+              <th>PO Deposit (T-3)</th>
+              <th>PO Balance (T-2)</th>
+              <th>Net Cash Flow</th>
+              <th>Cumulative Balance</th>
+            </tr>
+          </thead>
+          <tbody id="cashTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // SOURCE DATA IS IN AUD (from Xero P&L reports)
+    const actuals2025 = [
+      { label: "Jan 2025", value: 443475 },
+      { label: "Feb 2025", value: 376834 },
+      { label: "Mar 2025", value: 539413 },
+      { label: "Apr 2025", value: 525331 },
+      { label: "May 2025", value: 662686 },
+      { label: "Jun 2025", value: 1003542 },
+      { label: "Jul 2025", value: 982648 },
+      { label: "Aug 2025", value: 720428 },
+      { label: "Sep 2025", value: 860961 },
+      { label: "Oct 2025", value: 505237 },
+      { label: "Nov 2025", value: 732916 },
+      { label: "Dec 2025", value: 781518 }
+    ];
+
+    const jan2026Actual = 589388;
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const total2025 = actuals2025.reduce((sum, m) => sum + m.value, 0);
+    const avg2025 = total2025 / 12;
+    const seasonality = actuals2025.map(m => m.value / avg2025);
+    const growthLabels = {
+      "0.20": "Conservative",
+      "0.25": "Guarded",
+      "0.30": "Base",
+      "0.35": "Stretch",
+      "0.40": "Aggressive"
+    };
+
+    const defaultParams = {
+      growthRate: 0.30,
+      cogsPct: 0.30,
+      adsPct: 0.25,
+      freightPct: 0.06,
+      marketplacePct: 0.08,
+      sourcingFixed: 30000,
+      fixedCosts: 68500,
+      startCash: 500000,
+      safetyFloor: 300000
+    };
+
+    const state = {
+      revenueSeries: [],
+      indexMap: new Map(),
+      startIdx: null,
+      endIdx: null,
+      latestCashFlow: null,
+      overlay: null,
+      charts: {}
+    };
+
+    function getCurrencyFormatters() {
+      const cur = document.getElementById("currencyToggle")?.value || "AUD";
+      return {
+        full: new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0 }),
+        compact: new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0, notation: "compact" })
+      };
+    }
+    // Default formatters (updated on render)
+    let currency = getCurrencyFormatters().full;
+    let compactCurrency = getCurrencyFormatters().compact;
+
+    function getFxMultiplier() {
+      const cur = document.getElementById("currencyToggle")?.value || "AUD";
+      if (cur === "AUD") return 1.0;
+      return parseFloat(document.getElementById("fxRate")?.value || 0.635);
+    }
+
+    function formatMonth(date) {
+      return `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+    }
+
+    function keyFor(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function buildRevenueSeries(growthRate) {
+      const series = [];
+      const indexMap = new Map();
+
+      // 2025 actuals
+      for (let i = 0; i < 12; i++) {
+        const date = new Date(2025, i, 1);
+        const entry = {
+          date,
+          label: formatMonth(date),
+          key: keyFor(date),
+          revenue: actuals2025[i].value,
+          type: "actual"
+        };
+        series.push(entry);
+        indexMap.set(entry.key, series.length - 1);
+      }
+
+      // Jan 2026 actual
+      const janDate = new Date(2026, 0, 1);
+      const janEntry = {
+        date: janDate,
+        label: formatMonth(janDate),
+        key: keyFor(janDate),
+        revenue: jan2026Actual,
+        type: "actual"
+      };
+      series.push(janEntry);
+      indexMap.set(janEntry.key, series.length - 1);
+
+      // Prepare for forecasts
+      const totalSeasonality = seasonality.reduce((sum, v) => sum + v, 0);
+      const janShare = seasonality[0];
+      const remainingShare = totalSeasonality - janShare;
+
+      const target2026 = total2025 * (1 + growthRate);
+      const residual = target2026 - jan2026Actual;
+
+      for (let m = 1; m < 12; m++) {
+        const share = seasonality[m] / remainingShare;
+        const revenue = residual * share;
+        const date = new Date(2026, m, 1);
+        const entry = {
+          date,
+          label: formatMonth(date),
+          key: keyFor(date),
+          revenue,
+          type: "forecast"
+        };
+        series.push(entry);
+        indexMap.set(entry.key, series.length - 1);
+      }
+
+      let lastYearTotal = target2026;
+      const years = [2027, 2028, 2029];
+
+      for (const year of years) {
+        const target = lastYearTotal * (1 + growthRate);
+        const avg = target / 12;
+        for (let m = 0; m < 12; m++) {
+          const date = new Date(year, m, 1);
+          const entry = {
+            date,
+            label: formatMonth(date),
+            key: keyFor(date),
+            revenue: avg * seasonality[m],
+            type: "forecast"
+          };
+          series.push(entry);
+          indexMap.set(entry.key, series.length - 1);
+          if (year === 2029 && m === 2) {
+            break;
+          }
+        }
+        lastYearTotal = target;
+        if (year === 2029) {
+          break;
+        }
+      }
+
+      state.revenueSeries = series;
+      state.indexMap = indexMap;
+      state.startIdx = indexMap.get("2026-02");
+      state.endIdx = indexMap.get("2028-12");
+      return series;
+    }
+
+    function getParams() {
+      const safe = (value, fallback) => {
+        const num = parseFloat(value);
+        return Number.isFinite(num) ? num : fallback;
+      };
+
+      return {
+        growthRate: safe(document.getElementById("growthRate").value, defaultParams.growthRate),
+        cogsPct: safe(document.getElementById("cogsInput").value, defaultParams.cogsPct * 100) / 100,
+        adsPct: safe(document.getElementById("adsInput").value, defaultParams.adsPct * 100) / 100,
+        freightPct: safe(document.getElementById("freightInput").value, defaultParams.freightPct * 100) / 100,
+        marketplacePct: defaultParams.marketplacePct,
+        sourcingFixed: safe(document.getElementById("sourcingFixedInput")?.value, defaultParams.sourcingFixed),
+        fixedCosts: safe(document.getElementById("fixedCostInput").value, defaultParams.fixedCosts),
+        startCash: safe(document.getElementById("startingCashInput").value, defaultParams.startCash),
+        safetyFloor: safe(document.getElementById("safetyFloorInput").value, defaultParams.safetyFloor)
+      };
+    }
+
+    function calculateCashFlow(series, params) {
+      const { cogsPct, adsPct, freightPct, marketplacePct, sourcingFixed, fixedCosts, startCash, safetyFloor } = params;
+      const startIdx = state.startIdx;
+      const endIdx = state.endIdx;
+      const variableRate = adsPct + freightPct + marketplacePct;
+      const depositRate = cogsPct * 0.3;
+      const balanceRate = cogsPct * 0.7;
+
+      const months = [];
+      let cumulative = startCash;
+      let totalAds = 0;
+      let netSum = 0;
+      let breachIndex = null;
+      let lowestBalance = { value: cumulative, label: series[startIdx].label };
+
+      for (let i = startIdx; i <= endIdx; i++) {
+        const current = series[i];
+        const futureDeposit = series[i + 3] ? series[i + 3].revenue * depositRate : 0;
+        const futureBalance = series[i + 2] ? series[i + 2].revenue * balanceRate : 0;
+        const adsCost = current.revenue * adsPct;
+        const freightCost = current.revenue * freightPct;
+        const marketplaceCost = current.revenue * marketplacePct;
+        const sourcingCost = sourcingFixed;
+        const variable = adsCost + freightCost + marketplaceCost;
+        const net = current.revenue - variable - sourcingCost - fixedCosts - futureDeposit - futureBalance;
+        cumulative += net;
+        totalAds += adsCost;
+        netSum += net;
+        if (cumulative < lowestBalance.value) {
+          lowestBalance = { value: cumulative, label: current.label };
+        }
+        if (breachIndex === null && cumulative < safetyFloor) {
+          breachIndex = months.length + 1;
+        }
+        months.push({
+          label: current.label,
+          key: current.key,
+          revenue: current.revenue,
+          cashIn: current.revenue,
+          variableCosts: variable,
+          adsCost,
+          freightCost,
+          marketplaceCost,
+          sourcingCost,
+          fixedCosts,
+          depositOut: futureDeposit,
+          balanceOut: futureBalance,
+          net,
+          cumulative,
+          belowFloor: cumulative < safetyFloor
+        });
+      }
+
+      const averageNet = netSum / months.length;
+      const annualRevenue = months.slice(0, 12).reduce((sum, m) => sum + m.revenue, 0);
+
+      return {
+        months,
+        totalAds,
+        averageNet,
+        annualRevenue,
+        breachIndex,
+        safetyFloor,
+        lowestBalance
+      };
+    }
+
+    function updateMetrics(cashFlow) {
+      const { annualRevenue, averageNet, totalAds, breachIndex, lowestBalance } = cashFlow;
+      document.getElementById("annualRevenue").textContent = currency.format(annualRevenue);
+      document.getElementById("avgNet").textContent = currency.format(averageNet);
+      document.getElementById("adSpend").textContent = currency.format(totalAds);
+      document.getElementById("lowestBalance").textContent = currency.format(lowestBalance.value);
+      document.getElementById("lowestBalanceMonth").textContent = lowestBalance.label;
+      document.getElementById("breachCountdown").textContent = breachIndex ? `${breachIndex} mo` : "No breach";
+      document.getElementById("tableFloorStatus").textContent = breachIndex ? "Safety floor breached" : "Floor protected";
+      document.getElementById("tableFloorStatus").classList.toggle("danger", Boolean(breachIndex));
+      document.getElementById("tableFloorStatus").classList.toggle("safe", !breachIndex);
+    }
+
+    function renderActualsSection() {
+      const tbody = document.getElementById("actualsTable");
+      tbody.innerHTML = "";
+      actuals2025.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        const seasonPercent = seasonality[idx] * 100;
+        tr.innerHTML = `
+          <td>${row.label}</td>
+          <td>${currency.format(row.value)}</td>
+          <td>${seasonPercent.toFixed(1)}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const ctx = document.getElementById("actualsChart").getContext("2d");
+      if (state.charts.actuals) state.charts.actuals.destroy();
+      state.charts.actuals = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: actuals2025.map(m => m.label),
+          datasets: [
+            {
+              label: "Actual Revenue",
+              data: actuals2025.map(m => m.value * getFxMultiplier()),
+              backgroundColor: "rgba(54, 198, 244, 0.6)",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => currency.format(ctx.parsed.y) } }
+          },
+          scales: {
+            x: { ticks: { color: varMuted() } },
+            y: {
+              ticks: { color: varMuted(), callback: value => compactCurrency.format(value) },
+              grid: { color: "rgba(255,255,255,0.08)" }
+            }
+          }
+        }
+      });
+    }
+
+    function varMuted() {
+      return getComputedStyle(document.documentElement).getPropertyValue("--muted") || "#94a3b8";
+    }
+
+    function renderRevenueChart(series) {
+      const labels = series
+        .filter(entry => entry.date >= new Date(2025, 0, 1) && entry.date <= new Date(2028, 11, 1))
+        .map(entry => entry.label);
+      const actualData = series
+        .filter(entry => entry.date.getFullYear() === 2025)
+        .map(entry => entry.revenue);
+      const forecastData = series
+        .filter(entry => entry.date >= new Date(2026, 0, 1) && entry.date <= new Date(2028, 11, 1))
+        .map(entry => entry.revenue);
+
+      if (state.charts.revenue) state.charts.revenue.destroy();
+      const ctx = document.getElementById("revenueChart").getContext("2d");
+
+      state.charts.revenue = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            {
+              type: "bar",
+              label: "2025 Actuals",
+              data: actuals2025.map(m => m.value * getFxMultiplier()).concat(Array(labels.length - 12).fill(null)),
+              backgroundColor: "rgba(124, 111, 247, 0.6)",
+              borderRadius: 5
+            },
+            {
+              type: "line",
+              label: "Forecast",
+              data: series
+                .filter(entry => entry.date >= new Date(2025, 0, 1) && entry.date <= new Date(2028, 11, 1))
+                .map(entry => entry.revenue),
+              borderColor: "#36c6f4",
+              borderWidth: 2.5,
+              pointRadius: 0,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { labels: { color: "white" } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${currency.format(ctx.parsed.y)}` } }
+          },
+          scales: {
+            x: { ticks: { color: varMuted(), maxRotation: 0, autoSkip: true } },
+            y: {
+              ticks: { color: varMuted(), callback: value => compactCurrency.format(value) },
+              grid: { color: "rgba(255,255,255,0.08)" }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCashFlowChart(cashFlow) {
+      const labels = cashFlow.months.map(m => m.label);
+      const cashIn = cashFlow.months.map(m => m.cashIn);
+      const variable = cashFlow.months.map(m => -m.variableCosts);
+      const fixed = cashFlow.months.map(m => -m.fixedCosts);
+      const deposit = cashFlow.months.map(m => -m.depositOut);
+      const balance = cashFlow.months.map(m => -m.balanceOut);
+      const net = cashFlow.months.map(m => m.net);
+      const cumulative = cashFlow.months.map(m => m.cumulative);
+      const floorLine = cashFlow.months.map(() => cashFlow.safetyFloor);
+
+      const combined = applyOverlayToBalance(cashFlow.months);
+
+      if (state.charts.cashFlow) state.charts.cashFlow.destroy();
+      const ctx = document.getElementById("cashFlowChart").getContext("2d");
+
+      state.charts.cashFlow = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Cash In", data: cashIn, backgroundColor: "rgba(54, 198, 244, 0.7)", stack: "cash" },
+            { label: "Variable Costs", data: variable, backgroundColor: "rgba(248, 113, 113, 0.6)", stack: "cash" },
+            { label: "Fixed Costs", data: fixed, backgroundColor: "rgba(148, 163, 184, 0.5)", stack: "cash" },
+            { label: "PO Deposit (T-3)", data: deposit, backgroundColor: "rgba(124, 111, 247, 0.5)", stack: "cash" },
+            { label: "PO Balance (T-2)", data: balance, backgroundColor: "rgba(255, 149, 82, 0.65)", stack: "cash" },
+            {
+              type: "line",
+              label: "Net Cash Flow",
+              data: net,
+              borderColor: "#34d399",
+              borderWidth: 2,
+              yAxisID: "y1",
+              pointRadius: 0,
+              tension: 0.2
+            },
+            {
+              type: "line",
+              label: "Cumulative Balance",
+              data: cumulative,
+              borderColor: "#fbbf24",
+              borderWidth: 2.2,
+              yAxisID: "y1",
+              pointBackgroundColor: cashFlow.months.map(m => m.belowFloor ? "#f87171" : "#34d399"),
+              pointRadius: 3,
+              tension: 0.25,
+              fill: false
+            },
+            {
+              type: "line",
+              label: "Safety Floor",
+              data: floorLine,
+              borderColor: "rgba(248, 113, 113, 0.7)",
+              borderWidth: 1.5,
+              yAxisID: "y1",
+              borderDash: [6, 6],
+              pointRadius: 0
+            }
+          ].concat(combined ? [combined] : [])
+        },
+        options: {
+          responsive: true,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "white" } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${currency.format(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+              ticks: { color: varMuted(), maxRotation: 0, autoSkip: true }
+            },
+            y: {
+              stacked: true,
+              ticks: { color: varMuted(), callback: value => compactCurrency.format(value) },
+              grid: { color: "rgba(255,255,255,0.08)" }
+            },
+            y1: {
+              position: "right",
+              ticks: { color: varMuted(), callback: value => compactCurrency.format(value) },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    function applyOverlayToBalance(months) {
+      if (!state.overlay || !document.getElementById("overlayToggle").checked) return null;
+      const overlayMap = state.overlay.map;
+      let cumulative = state.overlay.startingOffset || 0;
+      const data = months.map(month => {
+        const impact = overlayMap.get(month.key) || 0;
+        cumulative += impact;
+        return month.cumulative + cumulative;
+      });
+      return {
+        type: "line",
+        label: "Cumulative w/ Launch",
+        data,
+        borderColor: "#7c6ff7",
+        borderWidth: 2,
+        borderDash: [4, 3],
+        yAxisID: "y1",
+        pointRadius: 0
+      };
+    }
+
+    function renderScenarioChart(params) {
+      const scenarios = [
+        { rate: 0.20, color: "#94a3b8", label: "Conservative" },
+        { rate: 0.30, color: "#36c6f4", label: "Base" },
+        { rate: 0.40, color: "#f472b6", label: "Aggressive" }
+      ];
+      const datasets = [];
+      const summaryRows = [];
+
+      const fx = getFxMultiplier();
+      scenarios.forEach(scenario => {
+        buildRevenueSeries(scenario.rate);
+        const seriesForCalc = (fx !== 1.0) 
+          ? state.revenueSeries.map(e => ({...e, revenue: e.revenue * fx})) 
+          : state.revenueSeries;
+        const cashFlow = calculateCashFlow(seriesForCalc, { ...params, growthRate: scenario.rate });
+        const data = cashFlow.months.map(m => m.cumulative);
+        datasets.push({
+          type: "line",
+          label: `${scenario.label} (${(scenario.rate * 100).toFixed(0)}%)`,
+          data,
+          borderColor: scenario.color,
+          borderWidth: scenario.rate === params.growthRate ? 3 : 2,
+          tension: 0.25,
+          pointRadius: 0
+        });
+        summaryRows.push({
+          label: scenario.label,
+          rate: scenario.rate,
+          minBalance: cashFlow.lowestBalance,
+          breachIndex: cashFlow.breachIndex,
+          breachMonth: cashFlow.months[cashFlow.breachIndex - 1]?.label || "—"
+        });
+      });
+
+      // restore current series after scenario loop
+      buildRevenueSeries(params.growthRate);
+
+      if (state.charts.scenario) state.charts.scenario.destroy();
+      const ctx = document.getElementById("scenarioChart").getContext("2d");
+      const labels = state.revenueSeries
+        .slice(state.startIdx, state.endIdx + 1)
+        .map(m => m.label);
+
+      state.charts.scenario = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: "white" } } },
+          scales: {
+            x: { ticks: { color: varMuted(), maxRotation: 0, autoSkip: true } },
+            y: {
+              ticks: { color: varMuted(), callback: value => compactCurrency.format(value) },
+              grid: { color: "rgba(255,255,255,0.08)" }
+            }
+          }
+        }
+      });
+
+      renderScenarioTable(summaryRows, params.safetyFloor);
+    }
+
+    function renderScenarioTable(rows, floor) {
+      const tbody = document.getElementById("scenarioTable");
+      tbody.innerHTML = "";
+      rows.forEach(row => {
+        const breach = row.breachIndex ? "Yes" : "No";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${row.label}</td>
+          <td>${(row.rate * 100).toFixed(0)}%</td>
+          <td>${currency.format(row.minBalance.value)}</td>
+          <td>${breach}</td>
+          <td>${row.breachIndex ? row.breachMonth : "—"}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderTable(cashFlow) {
+      const tbody = document.getElementById("cashTable");
+      tbody.innerHTML = "";
+      cashFlow.months.forEach(month => {
+        const tr = document.createElement("tr");
+        if (month.belowFloor) {
+          tr.classList.add("breach-row");
+        }
+        tr.innerHTML = `
+          <td>${month.label}</td>
+          <td>${currency.format(month.revenue)}</td>
+          <td>${currency.format(month.cashIn)}</td>
+          <td>${currency.format(month.variableCosts)}</td>
+          <td>${currency.format(month.fixedCosts)}</td>
+          <td>${currency.format(month.depositOut)}</td>
+          <td>${currency.format(month.balanceOut)}</td>
+          <td>${currency.format(month.net)}</td>
+          <td>${currency.format(month.cumulative)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function populateLaunchOptions() {
+      const select = document.getElementById("launchStart");
+      select.innerHTML = "";
+      const options = state.revenueSeries.slice(state.startIdx - 3, state.endIdx + 1);
+      options.forEach(month => {
+        if (month.date >= new Date(2026, 1, 1) && month.date <= new Date(2028, 11, 1)) {
+          const option = document.createElement("option");
+          option.value = month.key;
+          option.textContent = month.label;
+          select.appendChild(option);
+        }
+      });
+    }
+
+    function runSimulation() {
+      const startKey = document.getElementById("launchStart").value;
+      const poValue = parseFloat(document.getElementById("poValue").value);
+      const maturityRevenue = parseFloat(document.getElementById("maturityRevenue").value);
+      const rampMonths = parseInt(document.getElementById("rampMonths").value, 10);
+      const params = getParams();
+
+      if (!startKey || !poValue || !maturityRevenue || !rampMonths) {
+        updateSimulationSummary("Provide valid inputs for all fields.", true);
+        return;
+      }
+
+      const startIdx = state.indexMap.get(startKey);
+      if (startIdx === undefined) {
+        updateSimulationSummary("Selected start month is outside the forecast range.", true);
+        return;
+      }
+
+      const overlayMap = new Map();
+      overlayMap.set(startKey, -poValue);
+      const leadTime = 3;
+      const nonInventoryRate = params.adsPct + params.freightPct + params.marketplacePct;
+      for (let m = 0; m < rampMonths; m++) {
+        const idx = startIdx + leadTime + m;
+        const targetMonth = state.revenueSeries[idx];
+        if (!targetMonth) continue;
+        const key = targetMonth.key;
+        const rampShare = (m + 1) / rampMonths;
+        const revenueImpact = maturityRevenue * rampShare;
+        const net = revenueImpact * (1 - nonInventoryRate);
+        overlayMap.set(key, (overlayMap.get(key) || 0) + net);
+      }
+
+      const timeline = [];
+      let cumulative = 0;
+      const labels = [];
+      const nets = [];
+      const cumulatives = [];
+
+      for (let i = state.startIdx; i <= state.endIdx; i++) {
+        const month = state.revenueSeries[i];
+        const impact = overlayMap.get(month.key) || 0;
+        cumulative += impact;
+        labels.push(month.label);
+        nets.push(impact);
+        cumulatives.push(cumulative);
+      }
+
+      let breakEvenLabel = "Not reached";
+      for (let i = 0; i < cumulatives.length; i++) {
+        if (cumulatives[i] >= 0) {
+          breakEvenLabel = labels[i];
+          break;
+        }
+      }
+
+      state.overlay = {
+        map: overlayMap,
+        labels,
+        nets,
+        cumulative: cumulatives,
+        breakEvenLabel,
+        totalImpact: cumulatives[cumulatives.length - 1]
+      };
+
+      updateSimulationSummary(`Break-even: ${breakEvenLabel}. Year-one net impact: ${currency.format(cumulatives[11] || cumulatives[cumulatives.length - 1] || 0)}.`);
+      renderSimulationChart();
+      if (document.getElementById("overlayToggle").checked) {
+        recompute();
+      }
+    }
+
+    function updateSimulationSummary(message, isError = false) {
+      const summary = document.getElementById("simulationSummary");
+      summary.textContent = message;
+      summary.style.color = isError ? "#f87171" : varMuted();
+      document.getElementById("simStatus").textContent = isError ? "Error" : "Simulation ready";
+    }
+
+    function renderSimulationChart() {
+      const ctx = document.getElementById("simulationChart").getContext("2d");
+      if (state.charts.simulation) state.charts.simulation.destroy();
+      if (!state.overlay) {
+        state.charts.simulation = new Chart(ctx, { type: "bar", data: { labels: [], datasets: [] } });
+        return;
+      }
+      state.charts.simulation = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: state.overlay.labels,
+          datasets: [
+            {
+              type: "bar",
+              label: "Net Impact",
+              data: state.overlay.nets,
+              backgroundColor: state.overlay.nets.map(v => v >= 0 ? "rgba(52, 211, 153, 0.7)" : "rgba(248, 113, 113, 0.7)"),
+              borderRadius: 4
+            },
+            {
+              type: "line",
+              label: "Cumulative Impact",
+              data: state.overlay.cumulative,
+              borderColor: "#7c6ff7",
+              borderWidth: 2,
+              yAxisID: "y1",
+              tension: 0.2,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: "white" } } },
+          scales: {
+            x: { ticks: { color: varMuted(), maxRotation: 0, autoSkip: true } },
+            y: { ticks: { color: varMuted(), callback: value => compactCurrency.format(value) } },
+            y1: { position: "right", ticks: { color: varMuted(), callback: value => compactCurrency.format(value) }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    }
+
+    function clearSimulation() {
+      state.overlay = null;
+      document.getElementById("overlayToggle").checked = false;
+      if (state.charts.simulation) state.charts.simulation.destroy();
+      document.getElementById("simStatus").textContent = "No simulation yet";
+      document.getElementById("simulationSummary").textContent = "";
+      recompute();
+    }
+
+    function recompute() {
+      // Update currency formatters
+      const fmts = getCurrencyFormatters();
+      currency = fmts.full;
+      compactCurrency = fmts.compact;
+      const params = getParams();
+      // Apply FX to fixed costs if viewing in USD (source data is AUD)
+      const fx = getFxMultiplier();
+      if (fx !== 1.0) {
+        params.fixedCosts = params.fixedCosts * fx;
+        params.sourcingFixed = params.sourcingFixed * fx;
+        params.startCash = params.startCash * fx;
+        params.safetyFloor = params.safetyFloor * fx;
+      }
+      const growthLabel = growthLabels[params.growthRate.toFixed(2)];
+      document.getElementById("scenarioChip").textContent = `${growthLabel} · ${(params.growthRate * 100).toFixed(0)}% YoY`;
+
+      buildRevenueSeries(params.growthRate);
+      // Apply FX conversion to revenue series if viewing in USD
+      if (fx !== 1.0) {
+        state.revenueSeries.forEach(entry => { entry.displayRevenue = entry.revenue * fx; });
+      } else {
+        state.revenueSeries.forEach(entry => { entry.displayRevenue = entry.revenue; });
+      }
+      // Use displayRevenue for calculations
+      const displaySeries = state.revenueSeries.map(e => ({...e, revenue: e.displayRevenue || e.revenue}));
+      populateLaunchOptions();
+      const cashFlow = calculateCashFlow(displaySeries, params);
+      state.latestCashFlow = cashFlow;
+      updateMetrics(cashFlow);
+      renderActualsSection();
+      renderRevenueChart(displaySeries);
+      renderCashFlowChart(cashFlow);
+      renderScenarioChart(params);
+      renderTable(cashFlow);
+      if (state.overlay) {
+        renderSimulationChart();
+      }
+    }
+
+    function resetDefaults() {
+      document.getElementById("growthRate").value = defaultParams.growthRate.toFixed(2);
+      document.getElementById("cogsInput").value = (defaultParams.cogsPct * 100).toFixed(1);
+      document.getElementById("adsInput").value = (defaultParams.adsPct * 100).toFixed(1);
+      document.getElementById("freightInput").value = (defaultParams.freightPct * 100).toFixed(1);
+      document.getElementById("sourcingFixedInput").value = defaultParams.sourcingFixed;
+      document.getElementById("fixedCostInput").value = defaultParams.fixedCosts;
+      document.getElementById("startingCashInput").value = defaultParams.startCash;
+      document.getElementById("safetyFloorInput").value = defaultParams.safetyFloor;
+      clearSimulation();
+      recompute();
+    }
+
+    document.getElementById("currencyToggle").addEventListener("change", recompute);
+    document.getElementById("fxRate").addEventListener("input", recompute);
+    document.getElementById("growthRate").addEventListener("change", recompute);
+    document.getElementById("cogsInput").addEventListener("input", recompute);
+    document.getElementById("adsInput").addEventListener("input", recompute);
+    document.getElementById("freightInput").addEventListener("input", recompute);
+    document.getElementById("sourcingFixedInput").addEventListener("input", recompute);
+    document.getElementById("fixedCostInput").addEventListener("input", recompute);
+    document.getElementById("startingCashInput").addEventListener("input", recompute);
+    document.getElementById("safetyFloorInput").addEventListener("input", recompute);
+    document.getElementById("overlayToggle").addEventListener("change", recompute);
+    document.getElementById("runSim").addEventListener("click", runSimulation);
+    document.getElementById("clearSim").addEventListener("click", clearSimulation);
+    document.getElementById("resetButton").addEventListener("click", resetDefaults);
+
+    // Initial load
+    buildRevenueSeries(defaultParams.growthRate);
+    populateLaunchOptions();
+    recompute();
+  </script>
+</body>
+</html>
